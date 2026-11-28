@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student ID Card Designer — Demo</title>
+<style>
+:root{--blue:#119bc4;--deep:#4d8090;--green:#00bd69;--red:#a12b31;--ink:#08090c}
+*{box-sizing:border-box}body{margin:0;background:#eef2f6;color:#172033;font-family:Arial,Helvetica,sans-serif}
+header{padding:16px 18px;background:#102536;color:white;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}header small{opacity:.8}
+main{max-width:1200px;margin:18px auto;padding:0 14px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px}
+.preview{background:white;border-radius:14px;padding:14px;box-shadow:0 6px 25px #17203315;min-width:0}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button,.actions button{border:0;border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;background:#e2e8f0;color:#1e293b}.tabs button.active,.actions button.primary{background:#0f9dc6;color:#fff}
+.stage{width:100%;display:flex;justify-content:center;align-items:flex-start;overflow:auto;background:#e9eef3;border-radius:10px;padding:10px}
+canvas{display:block;width:min(100%,500px);height:auto;background:#fff;box-shadow:0 4px 20px #0002}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{background:#dbe5ec}
+.panel{background:white;border-radius:14px;padding:16px;box-shadow:0 6px 25px #17203315;max-height:calc(100vh - 40px);overflow:auto}
+.panel h2{font-size:17px;margin:0 0 12px}.group{border-top:1px solid #e5eaf0;padding:12px 0}.group:first-of-type{border-top:0}
+label{display:block;font-size:12px;font-weight:700;color:#475569;margin:0 0 5px}
+input,textarea,select{width:100%;border:1px solid #cbd5e1;border-radius:7px;padding:9px;font:inherit;font-size:13px;margin-bottom:9px;background:#fff}
+input[type=file]{padding:6px} .hint{font-size:11px;line-height:1.45;color:#64748b}
+.watermark{font-size:12px;font-weight:800;color:#b91c1c;background:#fff1f2;border:1px solid #fecdd3;padding:8px;border-radius:8px;margin-bottom:12px}
+.notice{display:none;margin-top:10px;padding:10px 12px;border-radius:9px;background:#f0f9ff;border:1px solid #bae6fd;color:#0c4a6e;font-size:12px;line-height:1.5}
+.notice.show{display:block}
+@media(max-width:850px){main{grid-template-columns:1fr}.panel{max-height:none}.preview{padding:8px}canvas{width:min(100%,430px)}}
+@media print{
+  @page{margin:10mm}
+  body{background:#fff}
+  header,.panel,.tabs,.actions,.hint,.notice{display:none!important}
+  main{display:block;margin:0;padding:0;max-width:none}
+  .preview{box-shadow:none;padding:0;border-radius:0}
+  .stage{background:#fff;padding:0;overflow:visible}
+  canvas{width:85mm;height:auto;box-shadow:none;margin:0 auto}
+}
+</style>
+</head>
+<body>
+<header><div><h1>Student ID Card Designer</h1><small>Front + Back • Editable demo layout</small></div><small>Canvas: 965 × 1536 px</small></header>
+<main>
+<section class="preview">
+<div class="tabs"><button id="frontTab" class="active" onclick="showSide('front')">Front Side</button><button id="backTab" onclick="showSide('back')">Back Side</button></div>
+<div class="stage"><canvas id="card" width="965" height="1536" aria-label="Student card preview"></canvas></div>
+<div class="actions"><button class="primary" type="button" onclick="downloadCard()">Download PNG</button><button type="button" onclick="printCard()">Print / Save PDF</button><button type="button" onclick="resetDemo()">Reset Sample</button></div>
+<div id="actionNotice" class="notice"></div>
+<p class="hint">This is a DEMO layout. Replace the sample content and upload your own authorized photo, logo and signature. Export is a 965 × 1536 PNG.</p>
+</section>
+<aside class="panel">
+
+<h2>Edit card information</h2>
+<div class="group">
+<label>College name</label><input id="college" value="Dollai Nowabpur Govt. College">
+<label>College address</label><input id="address" value="Chandina, Cumilla.">
+<label>Established / EIIN</label><input id="estd" value="Estd:1970, EIIN:105403">
+<label>Department</label><input id="department" value="DEPT. OF MANAGEMENT">
+<label>Card title</label><input id="cardTitle" value="ID Card">
+</div>
+<div class="group">
+<label>Student name</label><input id="name" value="Al Azim">
+<label>Roll No</label><input id="roll" value="2610">
+<label>Class</label><input id="className" value="B.B.A. (Honours) 1st Years">
+<label>Session</label><input id="session" value="2025-2026">
+<label>Expiry date</label><input id="expiry" value="2029">
+<label>Blood group</label><input id="blood" value="A+">
+</div>
+<div class="group">
+<label>Father</label><input id="father" value="Khorshed Alam">
+<label>Mother</label><input id="mother" value="Nasima Akter">
+<label>Village</label><input id="village" value="Sultanpur">
+<label>Post Office</label><input id="post" value="Sultanpur">
+<label>Post Code</label><input id="postcode" value="3510">
+<label>Upazila</label><input id="upazila" value="Debidwar">
+<label>District</label><input id="district" value="Cumilla">
+<label>Nationality</label><input id="nationality" value="Bangladesh">
+<label>Mobile</label><input id="mobile" value="01XXXXXXXXX">
+<label>QR code data (URL or text)</label><input id="qrdata" value="DEMO STUDENT CARD - NOT VALID">
+<label>QR code image (optional)</label><input type="file" id="qrUpload" accept="image/*">
+</div>
+<div class="group">
+<label>Student photo</label><input type="file" id="photoUpload" accept="image/*">
+<label>College logo</label><input type="file" id="logoUpload" accept="image/*">
+<label>Principal signature</label><input type="file" id="signUpload" accept="image/*">
+<label>Decorative hologram / foil image (your own image)</label><input type="file" id="holoUpload" accept="image/*">
+<label>Hologram side</label><select id="holoSide"><option value="front">Front side</option><option value="back">Back side</option><option value="both">Both sides</option></select>
+<label>Hologram X position</label><input type="range" id="holoX" min="0" max="825" value="760">
+<label>Hologram Y position</label><input type="range" id="holoY" min="0" max="1380" value="520">
+<label>Hologram size</label><input type="range" id="holoSize" min="40" max="240" value="110">
+<p class="hint">Decorative uploaded graphic/foil overlay only; not an official college security hologram. Use the sliders to adjust position and size.</p>
+</div>
+</aside>
+</main>
+<script>
+const canvas=document.getElementById('card'),ctx=canvas.getContext('2d');
+let side='front',photo=null,logo=null,signature=null,holo=null,qrImg=null;
+const $=id=>document.getElementById(id);
+const val=id=>$(id).value;
+const C={blue:'#119bc4',deep:'#4d8090',green:'#00bd69',red:'#a12b31',ink:'#08090c',white:'#fff'};
+function roundedRect(x,y,w,h,r,fill){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();}
+function pathShape(points,fill){ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();}
+function text(t,x,y,size,color=C.ink,weight=700,align='left',font='Arial'){ctx.fillStyle=color;ctx.font=`${weight} ${size}px ${font}`;ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.fillText(t,x,y);}
+function fitText(t,x,y,maxW,size,color,weight=700,align='left'){ctx.font=`${weight} ${size}px Arial`;while(ctx.measureText(t).width>maxW&&size>18){size-=1;ctx.font=`${weight} ${size}px Arial`;}text(t,x,y,size,color,weight,align);}
+function imageContain(img,x,y,w,h){if(!img)return;let s=Math.min(w/img.width,h/img.height),dw=img.width*s,dh=img.height*s;ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);}
+function imageCover(img,x,y,w,h){if(!img)return;let s=Math.max(w/img.width,h/img.height),sw=w/s,sh=h/s,sx=(img.width-sw)/2,sy=(img.height-sh)/2;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);ctx.restore();}
+function base(){ctx.fillStyle='#fff';ctx.fillRect(0,0,965,1536);}
+function topFront(){
+ // curved blue header with deep-color curved stripe
+ ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(965,0);ctx.lineTo(965,75);ctx.bezierCurveTo(770,310,300,390,0,102);ctx.closePath();ctx.fillStyle=C.deep;ctx.fill();
+ ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(965,0);ctx.lineTo(965,57);ctx.bezierCurveTo(760,270,310,350,0,85);ctx.closePath();ctx.fillStyle=C.blue;ctx.fill();
+ fitText(val('college'),483,64,880,60,'#ffe45b',800,'center');
+ fitText(val('address'),483,127,800,52,C.ink,800,'center');
+ fitText(val('estd'),483,190,700,40,'#c63843',800,'center');
+}
+function drawFront(){
+ base();topFront();
+ roundedRect(311,330,290,88,46,C.green);text(val('cardTitle'),456,391,54,'#fff',800,'center');
+ // department vertical pill
+ roundedRect(52,256,192,720,96,'#92282e');
+ ctx.save();ctx.translate(148,616);ctx.rotate(-Math.PI/2);fitText(val('department'),0,18,650,54,'#fff',800,'center');ctx.restore();
+ // photo frame blue background
+ ctx.fillStyle='#0786f5';ctx.fillRect(252,424,418,514);
+ if(photo)imageCover(photo,253,425,416,512);else{
+   // neutral demo silhouette placeholder
+   ctx.fillStyle='#c6d8e7';ctx.beginPath();ctx.ellipse(461,590,130,150,0,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#25364c';ctx.beginPath();ctx.moveTo(253,938);ctx.lineTo(253,820);ctx.quadraticCurveTo(460,700,670,820);ctx.lineTo(670,938);ctx.closePath();ctx.fill();
+   text('PHOTO',461,910,28,'#fff',800,'center');
+ }
+ const rows=[
+ ['Name','name','#e33d43'],['Roll No','roll','#0ab36a'],['Class','className','#a72b39'],['Session','session',C.ink],['Exp: Date','expiry','#e45db8'],['Blood Group','blood',C.ink]
+ ];
+ let y=1018;rows.forEach((r,i)=>{text(r[0],107,y,38,r[2],800);text(':',385,y,38,C.ink,800);fitText(val(r[1]),408,y,520,38,r[2],800);y+=52;});
+ // curved footer
+ ctx.beginPath();ctx.moveTo(0,1512);ctx.bezierCurveTo(360,1510,700,1390,965,1115);ctx.lineTo(965,1536);ctx.lineTo(0,1536);ctx.closePath();ctx.fillStyle=C.deep;ctx.fill();
+ ctx.beginPath();ctx.moveTo(0,1536);ctx.lineTo(0,1500);ctx.bezierCurveTo(340,1490,720,1370,965,1080);ctx.lineTo(965,1536);ctx.closePath();ctx.fillStyle=C.blue;ctx.fill();
+ if(signature)imageContain(signature,625,1312,290,120);else{
+   ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(650,1390);ctx.bezierCurveTo(700,1330,720,1430,760,1370);ctx.bezierCurveTo(790,1320,800,1420,835,1360);ctx.stroke();
+ }
+ text('Principal',775,1478,58,'#fff',800,'center');
+}
+function drawBack(){
+ base();
+ // Reference-style sweeping top wave: cyan field with a dark blue curved edge
+ ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(965,0);ctx.lineTo(965,58);
+ ctx.bezierCurveTo(720,55,420,180,0,342);ctx.closePath();ctx.fillStyle='#0b5b78';ctx.fill();
+ ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(965,0);ctx.lineTo(965,25);
+ ctx.bezierCurveTo(720,20,420,145,0,307);ctx.closePath();ctx.fillStyle=C.blue;ctx.fill();
+ // Blue lower edge/foot wave is behind all lower content
+ ctx.beginPath();ctx.moveTo(0,1290);ctx.bezierCurveTo(280,1380,620,1280,965,1410);
+ ctx.lineTo(965,1536);ctx.lineTo(0,1536);ctx.closePath();ctx.fillStyle=C.deep;ctx.fill();
+ ctx.beginPath();ctx.moveTo(0,1310);ctx.bezierCurveTo(280,1395,620,1315,965,1440);
+ ctx.lineTo(965,1536);ctx.lineTo(0,1536);ctx.closePath();ctx.fillStyle=C.blue;ctx.fill();
+ // Green heading pill
+ roundedRect(170,238,670,96,50,C.green);
+ fitText('Personal Information',505,300,630,54,'#fff',800,'center');
+ // Pale placeholder seal watermark (not an authentic college seal)
+ ctx.save();ctx.globalAlpha=.10;ctx.strokeStyle='#6d8792';ctx.lineWidth=10;
+ ctx.beginPath();ctx.arc(482,750,245,0,Math.PI*2);ctx.stroke();
+ ctx.beginPath();ctx.arc(482,750,205,0,Math.PI*2);ctx.stroke();
+ text('COLLEGE',482,740,42,'#6d8792',800,'center');
+ text('SAMPLE SEAL',482,795,30,'#6d8792',800,'center');ctx.restore();
+ // personal details, matching the reference's left aligned rows
+ text('Father',115,415,38,C.ink,800);text(': '+val('father'),265,415,38,C.ink,700);
+ text('Mother',115,478,38,C.ink,800);text(': '+val('mother'),265,478,38,C.ink,700);
+ text('Permanent Address :',110,548,58,C.blue,800);
+ const rows=[['Village','village'],['Post Office','post'],['Post Code','postcode'],['Upzilla','upazila'],['District','district'],['Nationality','nationality']];
+ let y=612;rows.forEach(r=>{text(r[0],112,y,38,C.ink,800);text(':',350,y,38,C.ink,800);fitText(val(r[1]),375,y,500,38,C.ink,700);y+=52;});
+ text('Mobile',115,925,38,C.ink,800);text(': '+val('mobile'),375,925,38,C.ink,700);
+ // College logo block at lower left
+ ctx.fillStyle='#fff000';ctx.fillRect(118,952,344,348);
+ if(logo)imageContain(logo,125,959,330,334);else{
+   ctx.strokeStyle='#242424';ctx.lineWidth=8;ctx.beginPath();ctx.arc(290,1126,118,0,Math.PI*2);ctx.stroke();
+   text('COLLEGE',290,1105,30,'#222',800,'center');text('LOGO',290,1150,38,'#222',800,'center');
+ }
+ // QR block at lower right
+ drawQR(523,966,334);
+ // footer text in white serif, positioned like the reference
+ text('If the card is found,',482,1408,54,'#fff',700,'center','Georgia');
+ fitText('Please return it to the above address.',482,1490,930,48,'#fff',700,'center','Georgia');
+}
+function drawQR(x,y,size){
+ ctx.fillStyle='#fff';ctx.fillRect(x-8,y-8,size+16,size+16);
+ if(qrImg){imageContain(qrImg,x,y,size,size);return;}
+ const n=29,cell=size/n;
+ let seed=(val('qrdata')||'DEMO').split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+ function finder(cx,cy){ctx.fillStyle='#000';ctx.fillRect(x+cx*cell,y+cy*cell,7*cell,7*cell);ctx.fillStyle='#fff';ctx.fillRect(x+(cx+1)*cell,y+(cy+1)*cell,5*cell,5*cell);ctx.fillStyle='#000';ctx.fillRect(x+(cx+2)*cell,y+(cy+2)*cell,3*cell,3*cell);}
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++){let v=((r*17+c*31+seed+(r*c)%11)%7)<3;if(v){ctx.fillStyle='#000';ctx.fillRect(x+c*cell,y+r*cell,cell+.2,cell+.2);}}
+ finder(0,0);finder(n-7,0);finder(0,n-7);
+}
+function drawHologram(){
+ if(!holo)return;
+ const chosen=val('holoSide');
+ if(chosen!=='both'&&chosen!==side)return;
+ const x=Number(val('holoX')),y=Number(val('holoY')),s=Number(val('holoSize'));
+ ctx.save();ctx.globalAlpha=.78;ctx.globalCompositeOperation='screen';
+ imageContain(holo,x,y,s,s);
+ const g=ctx.createLinearGradient(x,y,x+s,y+s);
+ g.addColorStop(0,'rgba(255,255,255,.26)');g.addColorStop(.45,'rgba(105,220,255,.10)');g.addColorStop(1,'rgba(255,100,220,.18)');
+ ctx.fillStyle=g;ctx.fillRect(x,y,s,s);ctx.restore();
+}
+function draw(){if(side==='front')drawFront();else drawBack();drawHologram();}
+function showSide(s){side=s;$('frontTab').classList.toggle('active',s==='front');$('backTab').classList.toggle('active',s==='back');draw();}
+
+function showNotice(msg){
+ const box=$('actionNotice');
+ box.textContent=msg;
+ box.classList.add('show');
+}
+
+function downloadCard(){
+ draw();
+ showNotice('এই অ্যাপের WebView-এ সরাসরি Base64/Blob ফাইল ডাউনলোড ব্লক/ক্র্যাশ করে[span_0](start_span)[span_0](end_span)। PNG বা PDF হিসেবে নিতে "Print / Save PDF" চাপুন অথবা ফোনের Screenshot / ব্রাউজার মেনু ব্যবহার করুন।');
+}
+
+function printCard(){
+ draw();
+ try{
+   window.print();
+ }catch(e){
+   showNotice('ব্রাউজার মেনু (⋮) থেকে "Print" অথবা "Share > Print" নির্বাচন করে PDF হিসেবে সেভ করুন।');
+ }
+}
+
+function loadImage(file,cb){if(!file)return;const img=new Image();img.onload=()=>{cb(img);draw();};img.src=URL.createObjectURL(file);}
+$('photoUpload').addEventListener('change',e=>loadImage(e.target.files[0],v=>photo=v));
+$('logoUpload').addEventListener('change',e=>loadImage(e.target.files[0],v=>logo=v));
+$('signUpload').addEventListener('change',e=>loadImage(e.target.files[0],v=>signature=v));
+$('holoUpload').addEventListener('change',e=>loadImage(e.target.files[0],v=>holo=v));
+$('qrUpload').addEventListener('change',e=>loadImage(e.target.files[0],v=>qrImg=v));
+['holoSide','holoX','holoY','holoSize'].forEach(id=>$(id).addEventListener('input',draw));
+document.querySelectorAll('input:not([type=file])').forEach(el=>el.addEventListener('input',draw));
+function resetDemo(){if(!confirm('Reset the sample fields and uploaded images?'))return;location.reload();}
+draw();
+</script>
+</body></html>
