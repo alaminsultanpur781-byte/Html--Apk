@@ -80,12 +80,13 @@ input[type=file]{padding:6px} .hint{font-size:11px;line-height:1.45;color:#64748
 <label>Student photo</label><input type="file" id="photoUpload" accept="image/*">
 <label>College logo</label><input type="file" id="logoUpload" accept="image/*">
 <label>Principal signature</label><input type="file" id="signUpload" accept="image/*">
-<label>Decorative hologram / foil image (your own image)</label><input type="file" id="holoUpload" accept="image/*">
-<label>Hologram side</label><select id="holoSide"><option value="front">Front side</option><option value="back">Back side</option><option value="both">Both sides</option></select>
-<label>Hologram X position</label><input type="range" id="holoX" min="0" max="825" value="760">
-<label>Hologram Y position</label><input type="range" id="holoY" min="0" max="1380" value="520">
-<label>Hologram size</label><input type="range" id="holoSize" min="40" max="240" value="110">
-<p class="hint">Decorative uploaded graphic/foil overlay only; not an official college security hologram. Use the sliders to adjust position and size.</p>
+<label>Hologram / foil image (your own image)</label><input type="file" id="holoUpload" accept="image/*">
+<label>Hologram side</label><select id="holoSide"><option value="back" selected>Back side</option><option value="front">Front side</option><option value="both">Both sides</option></select>
+<label>Hologram X position</label><input type="range" id="holoX" min="0" max="825" value="282">
+<label>Hologram Y position</label><input type="range" id="holoY" min="0" max="1380" value="568">
+<label>Hologram size (বড় / ছোট)</label><input type="range" id="holoSize" min="40" max="650" value="400">
+<label>Hologram transparency (স্বচ্ছতা)</label><input type="range" id="holoOpacity" min="5" max="100" value="35">
+<p class="hint">Uploaded graphic/foil placed underneath text. Use the sliders to adjust position, large/small size, and transparency.</p>
 </div>
 </aside>
 </main>
@@ -112,6 +113,7 @@ function topFront(){
 }
 function drawFront(){
  base();topFront();
+ if(side==='front'&&val('holoSide')==='front')drawHologram();
  roundedRect(311,330,290,88,46,C.green);text(val('cardTitle'),456,391,54,'#fff',800,'center');
  // department vertical pill
  roundedRect(52,256,192,720,96,'#92282e');
@@ -148,15 +150,11 @@ function drawBack(){
  ctx.lineTo(965,1536);ctx.lineTo(0,1536);ctx.closePath();ctx.fillStyle=C.deep;ctx.fill();
  ctx.beginPath();ctx.moveTo(0,1310);ctx.bezierCurveTo(280,1395,620,1315,965,1440);
  ctx.lineTo(965,1536);ctx.lineTo(0,1536);ctx.closePath();ctx.fillStyle=C.blue;ctx.fill();
+ // Draw hologram underneath text and cards
+ if(side==='back'&&(val('holoSide')==='back'||val('holoSide')==='both'))drawHologram();
  // Green heading pill
  roundedRect(170,238,670,96,50,C.green);
  fitText('Personal Information',505,300,630,54,'#fff',800,'center');
- // Pale placeholder seal watermark (not an authentic college seal)
- ctx.save();ctx.globalAlpha=.10;ctx.strokeStyle='#6d8792';ctx.lineWidth=10;
- ctx.beginPath();ctx.arc(482,750,245,0,Math.PI*2);ctx.stroke();
- ctx.beginPath();ctx.arc(482,750,205,0,Math.PI*2);ctx.stroke();
- text('COLLEGE',482,740,42,'#6d8792',800,'center');
- text('SAMPLE SEAL',482,795,30,'#6d8792',800,'center');ctx.restore();
  // personal details, matching the reference's left aligned rows
  text('Father',115,415,38,C.ink,800);text(': '+val('father'),265,415,38,C.ink,700);
  text('Mother',115,478,38,C.ink,800);text(': '+val('mother'),265,478,38,C.ink,700);
@@ -190,14 +188,21 @@ function drawHologram(){
  const chosen=val('holoSide');
  if(chosen!=='both'&&chosen!==side)return;
  const x=Number(val('holoX')),y=Number(val('holoY')),s=Number(val('holoSize'));
- ctx.save();ctx.globalAlpha=.78;ctx.globalCompositeOperation='screen';
+ const alpha=Math.max(0.05,Math.min(1,Number(val('holoOpacity'))/100));
+ ctx.save();
+ ctx.globalAlpha=alpha;
  imageContain(holo,x,y,s,s);
- const g=ctx.createLinearGradient(x,y,x+s,y+s);
- g.addColorStop(0,'rgba(255,255,255,.26)');g.addColorStop(.45,'rgba(105,220,255,.10)');g.addColorStop(1,'rgba(255,100,220,.18)');
- ctx.fillStyle=g;ctx.fillRect(x,y,s,s);ctx.restore();
+ ctx.restore();
 }
-function draw(){if(side==='front')drawFront();else drawBack();drawHologram();}
-function showSide(s){side=s;$('frontTab').classList.toggle('active',s==='front');$('backTab').classList.toggle('active',s==='back');draw();}
+function centerHologramForBack(){
+ const s=Number(val('holoSize'));
+ const cx=Math.round((965-s)/2);
+ const cy=Math.round((1536-s)/2)-12;
+ $('holoX').value=Math.max(0,Math.min(825,cx));
+ $('holoY').value=Math.max(0,Math.min(1380,cy));
+}
+function draw(){if(side==='front')drawFront();else drawBack();if(side==='front'&&val('holoSide')==='both')drawHologram();}
+function showSide(s){side=s;$('frontTab').classList.toggle('active',s==='front');$('backTab').classList.toggle('active',s==='back');if(s==='back'&&val('holoSide')!=='front'){centerHologramForBack();}draw();}
 
 function showNotice(msg){
  const box=$('actionNotice');
@@ -207,7 +212,7 @@ function showNotice(msg){
 
 function downloadCard(){
  draw();
- showNotice('এই অ্যাপের WebView-এ সরাসরি Base64/Blob ফাইল ডাউনলোড ব্লক/ক্র্যাশ করে[span_0](start_span)[span_0](end_span)। PNG বা PDF হিসেবে নিতে "Print / Save PDF" চাপুন অথবা ফোনের Screenshot / ব্রাউজার মেনু ব্যবহার করুন।');
+ showNotice('এই অ্যাপের WebView-এ সরাসরি Base64/Blob ফাইল ডাউনলোড ব্লক/ক্র্যাশ করে। PNG বা PDF হিসেবে নিতে "Print / Save PDF" চাপুন অথবা ফোনের Screenshot / ব্রাউজার মেনু ব্যবহার করুন।');
 }
 
 function printCard(){
@@ -223,9 +228,10 @@ function loadImage(file,cb){if(!file)return;const img=new Image();img.onload=()=
 $('photoUpload').addEventListener('change',e=>loadImage(e.target.files[0],v=>photo=v));
 $('logoUpload').addEventListener('change',e=>loadImage(e.target.files[0],v=>logo=v));
 $('signUpload').addEventListener('change',e=>loadImage(e.target.files[0],v=>signature=v));
-$('holoUpload').addEventListener('change',e=>loadImage(e.target.files[0],v=>holo=v));
+$('holoUpload').addEventListener('change',e=>loadImage(e.target.files[0],v=>{holo=v;if(side==='back')centerHologramForBack();}));
 $('qrUpload').addEventListener('change',e=>loadImage(e.target.files[0],v=>qrImg=v));
-['holoSide','holoX','holoY','holoSize'].forEach(id=>$(id).addEventListener('input',draw));
+$('holoSize').addEventListener('input',()=>{if(side==='back')centerHologramForBack();draw();});
+['holoSide','holoX','holoY','holoOpacity'].forEach(id=>$(id).addEventListener('input',draw));
 document.querySelectorAll('input:not([type=file])').forEach(el=>el.addEventListener('input',draw));
 function resetDemo(){if(!confirm('Reset the sample fields and uploaded images?'))return;location.reload();}
 draw();
